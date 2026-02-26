@@ -29,6 +29,11 @@ else:
   print('Unknown operating system platform')
   sys.exit(1)
 
+# Allow cross-compilation for Windows on Linux.
+cross_compile_win = os.environ.get('CEF_WIN_CROSS_COMPILE', '') == '1'
+if platform == 'linux' and cross_compile_win:
+  platform = 'windows'
+
 print("\nGenerating CEF translated files...")
 cmd = [sys.executable, 'tools/version_manager.py', '-u', '--fast-check']
 RunAction(cef_dir, cmd)
@@ -53,8 +58,11 @@ print("\nGenerating CEF project files...")
 gn_args = {}
 
 if platform == 'windows':
-  # Force use of the locally installed version of Visual Studio.
-  if not 'DEPOT_TOOLS_WIN_TOOLCHAIN' in os.environ:
+  # Force use of the locally installed version of Visual Studio when building
+  # natively on Windows. For cross-compilation from Linux, don't override this
+  # variable so that the Windows toolchain can be automatically downloaded via
+  # DEPOT_TOOLS_WIN_TOOLCHAIN_BASE_URL if configured.
+  if not 'DEPOT_TOOLS_WIN_TOOLCHAIN' in os.environ and not cross_compile_win:
     os.environ['DEPOT_TOOLS_WIN_TOOLCHAIN'] = '0'
 
   # By default GN+Ninja on Windows expects Visual Studio and Windows SDK to be

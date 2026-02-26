@@ -88,6 +88,11 @@ else:
   print('Unknown operating system platform')
   sys.exit()
 
+# Allow cross-compilation for Windows on Linux.
+if platform == 'linux' and os.environ.get('CEF_WIN_CROSS_COMPILE', '') == '1':
+  platform = 'windows'
+  machine = 'amd64'
+
 _QUIET = False
 
 
