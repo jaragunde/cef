@@ -1,0 +1,18 @@
+diff --git build/toolchain/linux/BUILD.gn build/toolchain/linux/BUILD.gn
+index a6e20a05c5eba6f3ee1e7c457ac24553d07fd834..9ef61c9221afdaa5b031d5f5e91773f9ad3bb695 100644
+--- build/toolchain/linux/BUILD.gn
++++ build/toolchain/linux/BUILD.gn
+@@ -111,6 +111,13 @@ clang_toolchain("clang_x64") {
+   toolchain_args = {
+     current_cpu = "x64"
+     current_os = "linux"
++
++    # When cross-compiling for Windows on Linux, args.gn sets
++    # enable_cdm_host_verification = true globally for the Windows target.
++    # Override it here so that host tools (built with the Linux toolchain)
++    # don't trigger the assertion in //media/media_options.gni which requires
++    # is_win or is_mac when CDM host verification is enabled.
++    enable_cdm_host_verification = false
+   }
+ }
+ 

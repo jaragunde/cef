@@ -88,6 +88,11 @@ else:
   print('Unknown operating system platform')
   sys.exit()
 
+# Allow cross-compilation for Windows on Linux.
+if platform == 'linux' and os.environ.get('CEF_WIN_CROSS_COMPILE', '') == '1':
+  platform = 'windows'
+  machine = 'amd64'
+
 _QUIET = False
 
 
@@ -605,10 +610,18 @@ def GetConfigArgs(args, is_debug, cpu):
   if platform == 'linux' and not GetArgValue(args, 'use_sysroot'):
     add_args['use_unified_system_module'] = False
 
-  result = MergeDicts(args, add_args, {
+  config_overrides = {
       'is_debug': is_debug,
       'target_cpu': cpu,
-  })
+  }
+
+  # When cross-compiling for Windows on Linux, explicitly set target_os = "win"
+  # so that GN sets is_win = true for the build. Without this GN defaults
+  # target_os to the host OS (Linux), leaving is_win = false.
+  if os.environ.get('CEF_WIN_CROSS_COMPILE', '') == '1':
+    config_overrides['target_os'] = 'win'
+
+  result = MergeDicts(args, add_args, config_overrides)
 
   if platform == 'linux' and not cpu.startswith('arm'):
     # Remove any arm-related values from non-arm configs.

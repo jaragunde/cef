@@ -928,6 +928,20 @@ parser.add_option(
     dest='withpgoprofiles',
     default=False,
     help='Download PGO profiles for the build.')
+parser.add_option(
+    '--win-cross-compile',
+    action='store_true',
+    dest='wincrosscompile',
+    default=False,
+    help='Cross-compile for Windows when building on Linux. ' +
+         'Requires a Windows toolchain packaged using the depot_tools ' +
+         'win_toolchain/package_from_installed.py script. Set the ' +
+         'DEPOT_TOOLS_WIN_TOOLCHAIN_BASE_URL environment variable to the ' +
+         'directory or URL containing the packaged toolchain, and ' +
+         'GYP_MSVS_HASH_<toolchain_hash>=<hash> to match the expected ' +
+         'toolchain. See ' +
+         'https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/win_cross.md ' +
+         'for details.')
 
 # Test-related options.
 parser.add_option(
@@ -1141,8 +1155,20 @@ else:
   print('Unknown operating system platform')
   sys.exit(1)
 
+if options.wincrosscompile:
+  if platform != 'linux':
+    print('--win-cross-compile is only supported on Linux.')
+    sys.exit(1)
+
+# The platform we're targeting (may differ from host when cross-compiling).
+target_platform = platform
+if options.wincrosscompile:
+  target_platform = 'windows'
+  os.environ['CEF_WIN_CROSS_COMPILE'] = '1'
+
 if options.clientdistrib or options.clientdistribonly:
-  if platform == 'linux' or (platform == 'windows' and options.arm64build):
+  if target_platform == 'linux' or (target_platform == 'windows' and
+                                    options.arm64build):
     client_app = 'cefsimple'
   else:
     client_app = 'cefclient'
@@ -1198,9 +1224,9 @@ else:
   bootstrap_exe_platforms.append('windows')
   sandbox_shared_platforms.append('mac')
 
-if not platform in sandbox_static_platforms and \
-   not platform in sandbox_shared_platforms and \
-   not platform in bootstrap_exe_platforms and \
+if not target_platform in sandbox_static_platforms and \
+   not target_platform in sandbox_shared_platforms and \
+   not target_platform in bootstrap_exe_platforms and \
    (options.sandboxdistrib or options.sandboxdistribonly):
   print('The sandbox distribution is not supported on this platform.')
   sys.exit(1)
@@ -1463,7 +1489,12 @@ if force_config:
         "'safesync_url': ''"+
       "}]"
   )
-  # yapf: disable
+  # yapf: enable
+
+  # When cross-compiling for Windows on Linux, instruct gclient to also fetch
+  # Windows-specific dependencies (including the Windows toolchain if configured).
+  if target_platform == 'windows' and platform != 'windows':
+    gclient_spec += "\ntarget_os = ['win']"
 
   msg('Writing %s' % gclient_file)
   if not options.dryrun:
@@ -1681,9 +1712,9 @@ if not options.nobuild and (chromium_checkout_changed or \
   target = ' ' + options.buildtarget
   if options.buildtests:
     target += ' ' + options.testtarget
-  if platform == 'linux':
+  if target_platform == 'linux':
     target += ' chrome_sandbox'
-  if platform in bootstrap_exe_platforms:
+  if target_platform in bootstrap_exe_platforms:
     target += ' bootstrap bootstrapc'
 
   # Make a CEF Debug build.
@@ -1696,7 +1727,7 @@ if not options.nobuild and (chromium_checkout_changed or \
         os.path.join(download_dir, 'build-%s-debug.log' % (cef_branch))
           if options.buildlogfile else None)
 
-    if platform in sandbox_static_platforms:
+    if target_platform in sandbox_static_platforms:
       # Make the separate cef_sandbox build when GN is_official_build=true.
       build_path += '_sandbox'
       if os.path.exists(os.path.join(chromium_src_dir, build_path)):
@@ -1717,7 +1748,7 @@ if not options.nobuild and (chromium_checkout_changed or \
         os.path.join(download_dir, 'build-%s-release.log' % (cef_branch))
           if options.buildlogfile else None)
 
-    if platform in sandbox_static_platforms:
+    if target_platform in sandbox_static_platforms:
       # Make the separate cef_sandbox build when GN is_official_build=true.
       build_path += '_sandbox'
       if os.path.exists(os.path.join(chromium_src_dir, build_path)):
@@ -1737,12 +1768,12 @@ elif not options.nobuild:
 ##
 
 if options.runtests:
-  if platform == 'windows':
+  if target_platform == 'windows':
     test_exe = '%s.exe' % options.testtarget
-  elif platform == 'mac':
+  elif target_platform == 'mac':
     test_exe = '%s.app/Contents/MacOS/%s' % (options.testtarget,
                                              options.testtarget)
-  elif platform == 'linux':
+  elif target_platform == 'linux':
     test_exe = options.testtarget
 
   test_prefix = options.testprefix
@@ -1839,7 +1870,7 @@ if not options.nodistrib and (chromium_checkout_changed or \
     if options.distribsubdirsuffix != '':
       path += ' --distrib-subdir-suffix=' + options.distribsubdirsuffix
 
-    if platform in ('windows', 'mac') and type in ('standard','sandbox') and \
+    if target_platform in ('windows', 'mac') and type in ('standard','sandbox') and \
        not branch_is_7151_or_older:
       if not options.nodistribsymbols:
         # Duplicate the command to create symbols-only distributions.

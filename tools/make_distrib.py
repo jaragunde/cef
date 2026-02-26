@@ -97,11 +97,11 @@ def get_readme_component(name):
   """ Loads a README file component. """
   paths = []
   # platform directory
-  if platform == 'windows':
+  if target_platform == 'windows':
     platform_cmp = 'win'
-  elif platform == 'mac':
+  elif target_platform == 'mac':
     platform_cmp = 'mac'
-  elif platform == 'linux':
+  elif target_platform == 'linux':
     platform_cmp = 'linux'
   paths.append(os.path.join(script_dir, 'distrib', platform_cmp))
 
@@ -138,11 +138,11 @@ def create_readme():
   data = data.replace('$CHROMIUM_VER$', chromium_ver)
   data = data.replace('$DATE$', date)
 
-  if platform == 'windows':
+  if target_platform == 'windows':
     platform_str = 'Windows'
-  elif platform == 'mac':
+  elif target_platform == 'mac':
     platform_str = 'MacOS'
-  elif platform == 'linux':
+  elif target_platform == 'linux':
     platform_str = 'Linux'
 
   data = data.replace('$PLATFORM$', platform_str)
@@ -159,7 +159,7 @@ def create_readme():
                    'the LICENSING section of this document for licensing terms and conditions.'
   elif mode == 'client':
     distrib_type = 'Client'
-    if platform == 'linux':
+    if target_platform == 'linux':
       client_app = 'cefsimple'
     else:
       client_app = 'cefclient'
@@ -168,10 +168,10 @@ def create_readme():
                    'licensing terms and conditions.'
   elif mode == 'sandbox':
     distrib_type = 'Sandbox'
-    if platform == 'windows':
+    if target_platform == 'windows':
       distrib_desc = 'This distribution contains only the bootstrap executables. Please see\n' \
                      'the LICENSING section of this document for licensing terms and conditions.'
-    elif platform == 'mac':
+    elif target_platform == 'mac':
       distrib_desc = 'This distribution contains only the cef_sandbox dynamic library. Please see\n' \
                      'the LICENSING section of this document for licensing terms and conditions.'
   elif mode == 'tools':
@@ -368,11 +368,11 @@ def extract_toolchain_cmd(build_dir,
 
 
 def get_exe_name(exe_name):
-  return exe_name + ('.exe' if platform == 'windows' else '')
+  return exe_name + ('.exe' if target_platform == 'windows' else '')
 
 
 def get_script_name(script_name):
-  return script_name + ('.bat' if platform == 'windows' else '.sh')
+  return script_name + ('.bat' if target_platform == 'windows' else '.sh')
 
 
 def transfer_tools_files(script_dir, build_dirs, output_dir):
@@ -474,7 +474,7 @@ def transfer_bazel_files(bazel_dir, output_dir, variables, require_parent_dir):
     # Skip files that don't apply for the current platform.
     skip = False
     for part in directory_parts:
-      if part in platform_map and platform_map[part] != platform:
+      if part in platform_map and platform_map[part] != target_platform:
         skip = True
         break
     if skip:
@@ -757,6 +757,11 @@ elif sys.platform == 'darwin':
 elif sys.platform.startswith('linux'):
   platform = 'linux'
 
+# When cross-compiling for Windows from Linux, the target platform differs from
+# the host platform. Use target_platform for distribution decisions.
+target_platform = 'windows' if (platform == 'linux' and
+                                os.environ.get('CEF_WIN_CROSS_COMPILE')) else platform
+
 # the outputdir option is required
 if options.outputdir is None:
   print_error('--output-dir is required.')
@@ -856,11 +861,11 @@ else:
 output_dir_base = 'cef_binary_' + cef_ver
 
 if options.distribsubdir == '':
-  if platform == 'mac':
+  if target_platform == 'mac':
     # For backwards compatibility keep the old default directory name on mac.
     platform_name = 'macos' + ('x' if platform_arch == '64' else '')
   else:
-    platform_name = platform
+    platform_name = target_platform
 
   output_dir_name = output_dir_base + '_' + platform_name + platform_arch
   if options.distribsubdirsuffix != '':
@@ -1138,7 +1143,7 @@ if not options.nodocs:
 if mode == 'tools':
   transfer_tools_files(script_dir, (build_dir_debug, build_dir_release),
                        output_dir)
-elif platform == 'windows':
+elif target_platform == 'windows':
   libcef_dll = 'libcef.dll'
   # yapf: disable
   binaries = [
@@ -1294,7 +1299,7 @@ elif platform == 'windows':
                         cef_paths2['ceftests_sources_resources_win_rc'],
                         'tests/ceftests/', ceftests_dir, options.quiet)
 
-elif platform == 'mac':
+elif target_platform == 'mac':
   framework_name = 'Chromium Embedded Framework'
   cefclient_app = 'cefclient.app'
 
@@ -1464,7 +1469,7 @@ elif platform == 'mac':
              os.path.join(ceftests_dir, 'mac'), \
              options.quiet)
 
-elif platform == 'linux':
+elif target_platform == 'linux':
   libcef_so = 'libcef.so'
   # yapf: disable
   binaries = [
