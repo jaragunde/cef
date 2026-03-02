@@ -1,0 +1,11 @@
+diff --git rlz/buildflags/buildflags.gni rlz/buildflags/buildflags.gni
+index 64a271c8a4..b1b45dccc8 100644
+--- rlz/buildflags/buildflags.gni
++++ rlz/buildflags/buildflags.gni
+@@ -12,5 +12,5 @@ declare_args() {
+   enable_rlz = is_chrome_branded && enable_rlz_support
+ }
+
+-assert(!enable_rlz || enable_rlz_support,
++assert(!enable_rlz || enable_rlz_support || host_os != target_os,
+        "RLZ is only supported on Windows, Apple and ChromeOS.")
