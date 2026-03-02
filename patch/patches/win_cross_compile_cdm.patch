@@ -2,7 +2,7 @@ diff --git build/toolchain/linux/BUILD.gn build/toolchain/linux/BUILD.gn
 index a6e20a05c5eba6f3ee1e7c457ac24553d07fd834..9ef61c9221afdaa5b031d5f5e91773f9ad3bb695 100644
 --- build/toolchain/linux/BUILD.gn
 +++ build/toolchain/linux/BUILD.gn
-@@ -109,6 +109,13 @@ clang_toolchain("clang_x64") {
+@@ -111,6 +111,13 @@ clang_toolchain("clang_x64") {
    toolchain_args = {
      current_cpu = "x64"
      current_os = "linux"
@@ -15,3 +15,4 @@ index a6e20a05c5eba6f3ee1e7c457ac24553d07fd834..9ef61c9221afdaa5b031d5f5e91773f9
 +    enable_cdm_host_verification = false
    }
  }
+ 
