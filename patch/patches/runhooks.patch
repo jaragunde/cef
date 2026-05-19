@@ -55,5 +55,15 @@ index 7c62254219ca578f25f89823f7cca494a5781230..66303f6d822829e85bb8b6207b6c2660
 +    return os.environ['GYP_MSVS_VERSION']
 +
    supported_versions = list(MSVS_VERSIONS.keys())
- 
+
    # VS installed in depot_tools for Googlers
+@@ -459,6 +470,9 @@ def _CopyDebugger(target_dir, target_cpu):
+
+   msdia140.dll is needed for tools like symupload.exe and dump_syms.exe.
+   """
++  if not _HostIsWindows():
++    return
++
+   win_sdk_dir = SetEnvironmentAndGetSDKDir()
+   if not win_sdk_dir:
+     return
